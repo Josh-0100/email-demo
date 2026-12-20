@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 type Verdict = 'OK_CORPORATE' | 'REVIEW' | 'NEEDS_CONSENT';
 
@@ -31,13 +31,18 @@ export default function Home() {
   const [results, setResults] = useState<Result[]>([]);
   const [error, setError] = useState('');
   const [checking, setChecking] = useState(false);
+  const [code, setCode] = useState('');
+
+  useEffect(() => {
+    setCode(new URLSearchParams(window.location.search).get('code') ?? '');
+  }, []);
 
   async function check() {
     setChecking(true);
     setError('');
     setResults([]);
     try {
-      const res = await fetch('/api/check', { method: 'POST', body: csv });
+      const res = await fetch('/api/check', { method: 'POST', body: csv, headers: { 'x-access-code': code } });
       const data = await res.json();
       if (res.ok) setResults(data.results);
       else setError(data.error);
@@ -73,6 +78,11 @@ export default function Home() {
           Prospects <span>(CSV: company,email,postcode)</span>
         </label>
         <textarea id="csv" rows={12} value={csv} onChange={(e) => setCsv(e.target.value)} />
+
+        <label htmlFor="code" className="code-label">
+          Access code
+        </label>
+        <input id="code" type="password" value={code} onChange={(e) => setCode(e.target.value)} />
 
         <div className="actions">
           <button onClick={check} disabled={checking}>

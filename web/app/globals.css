@@ -125,6 +125,22 @@ textarea {
   resize: vertical;
 }
 
+.code-label {
+  margin-top: 1rem;
+}
+
+input {
+  width: 100%;
+  max-width: 18rem;
+  padding: 0.6rem 0.9rem;
+  font: inherit;
+  color: var(--foreground);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+input:focus,
 textarea:focus {
   outline: 2px solid var(--primary);
   outline-offset: 1px;

@@ -38,12 +38,14 @@ A small Next.js page in `web/` that does the same check in the browser: paste a 
 cd web
 npm install
 export COMPANIES_HOUSE_API_KEY=your-key-here
-npm run dev                      # then open http://localhost:3000
+export ACCESS_CODE=pick-a-code
+npm run dev                      # then open http://localhost:3000/?code=pick-a-code
 ```
 
 - The key is read on the server only (`process.env`). It is never sent to the browser. Copy `.env.example` to `web/.env.local` if you'd rather not export it each time; `.env*` files are ignored by git.
 - Up to 25 prospects per check. Every Companies House lookup the server makes waits its turn in one queue, at least 600 ms apart, so a check takes about a second per row.
-- On Vercel, set the project's Root Directory to `web` and add `COMPANIES_HOUSE_API_KEY` under Settings → Environment Variables.
+- Checks need an access code, so only people you send the link to can spend your Companies House key. Set `ACCESS_CODE` (any long random string) next to the key, then share `https://your-site/?code=THE-CODE`. The page fills the code in from the link; the API refuses any request without it. Change `ACCESS_CODE` to cut off old links.
+- On Vercel, set the project's Root Directory to `web` and add `COMPANIES_HOUSE_API_KEY` and `ACCESS_CODE` under Settings → Environment Variables.
 
 ## How it decides
 

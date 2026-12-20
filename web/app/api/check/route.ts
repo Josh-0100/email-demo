@@ -3,6 +3,14 @@ import { checkProspects, parseCsv, searchCompanies } from '../../../../lib/pecr.
 const MAX_PROSPECTS = 25;
 
 export async function POST(request: Request) {
+  const accessCode = process.env.ACCESS_CODE;
+  if (!accessCode) {
+    return Response.json({ error: 'Server is missing ACCESS_CODE' }, { status: 500 });
+  }
+  if (request.headers.get('x-access-code') !== accessCode) {
+    return Response.json({ error: 'Access code needed. Use the full link you were sent.' }, { status: 401 });
+  }
+
   const apiKey = process.env.COMPANIES_HOUSE_API_KEY;
   if (!apiKey) {
     return Response.json({ error: 'Server is missing COMPANIES_HOUSE_API_KEY' }, { status: 500 });
