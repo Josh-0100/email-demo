@@ -1,0 +1,9 @@
+{
+  "name": "uk-sender-check",
+  "private": true,
+  "scripts": {
+    "lint": "node --check checker.js && node --check lib/pecr.js && node --check test.js",
+    "typecheck": "cd web && npx tsc --noEmit",
+    "test": "node --test test.js"
+  }
+}

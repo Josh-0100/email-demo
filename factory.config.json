@@ -1,0 +1,170 @@
+{
+  "name": "uk-sender-check",
+  "aliases": {},
+  "rules": [
+    {
+      "id": "lib-stands-alone",
+      "type": "boundary",
+      "from": "lib",
+      "cannotImport": [
+        "web",
+        "checker.js",
+        "test.js"
+      ],
+      "message": "lib/pecr.js is the shared logic that both the CLI and the web app call. Keep it free of either front end: move what you need into lib/ and import it from checker.js or the API route."
+    },
+    {
+      "id": "page-calls-the-api",
+      "type": "boundary",
+      "from": "web/app",
+      "cannotImport": [
+        "lib"
+      ],
+      "allowIn": [
+        "web/app/api"
+      ],
+      "message": "Pages run in the browser. Send the request to /api/check and let the route call lib/pecr.js, so the Companies House key and lookups stay on the server."
+    },
+    {
+      "id": "no-packages-outside-web",
+      "type": "boundary",
+      "from": ".",
+      "cannotImport": [
+        "npm:*"
+      ],
+      "allowIn": [
+        "web",
+        "node_modules",
+        ".claude"
+      ],
+      "message": "The CLI, lib and tests use no packages (project rule: no new dependencies beyond Next.js). Use a node: built-in, or write the small piece you need in lib/."
+    },
+    {
+      "id": "env-read-on-the-server",
+      "type": "pattern",
+      "pattern": "process\\.env",
+      "paths": [
+        "lib",
+        "web/app"
+      ],
+      "allowIn": [
+        "web/app/api"
+      ],
+      "message": "Read environment variables only in checker.js or a route under web/app/api, then pass the value into lib as an argument. lib/ and pages must never read secrets themselves."
+    },
+    {
+      "id": "no-public-env",
+      "type": "pattern",
+      "pattern": "NEXT_PUBLIC_",
+      "paths": [
+        "lib",
+        "web/app",
+        "web/next.config.ts"
+      ],
+      "message": "NEXT_PUBLIC_ variables are copied into the JavaScript every visitor downloads. Keep the key and access code server-side and read them in the API route."
+    },
+    {
+      "id": "no-timer-fixes",
+      "type": "pattern",
+      "pattern": "\\bset(Timeout|Interval|Immediate)\\s*\\(",
+      "paths": [
+        "lib",
+        "web/app",
+        "checker.js"
+      ],
+      "baseline": 1,
+      "message": "The only timer allowed is the Companies House rate-limit gap in lib/pecr.js. Wait for the promise or event you need instead of fixing timing with a timer."
+    },
+    {
+      "id": "no-key-in-code",
+      "type": "pattern",
+      "pattern": "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+      "paths": [
+        "."
+      ],
+      "allowIn": [
+        "node_modules",
+        "web/node_modules",
+        "web/.next",
+        ".factory",
+        ".git",
+        ".env",
+        ".env.local",
+        "web/.env.local"
+      ],
+      "message": "That looks like a Companies House API key. Keys live only in your shell (export), web/.env.local (gitignored) or Vercel env vars. Remove it from this file and rotate the key if it was ever committed."
+    }
+  ],
+  "stages": [
+    {
+      "parallel": [
+        {
+          "id": "codebase",
+          "label": "Architecture rules",
+          "layer": "codebase",
+          "checks": [
+            {
+              "name": "rules",
+              "run": "factory check rules"
+            }
+          ]
+        },
+        {
+          "id": "static",
+          "label": "Static orbit",
+          "layer": "static",
+          "checks": [
+            {
+              "name": "lint",
+              "run": "npm run lint"
+            },
+            {
+              "name": "types",
+              "run": "npm run typecheck"
+            },
+            {
+              "name": "tests",
+              "run": "npm test",
+              "features": [
+                "prospect-limits"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sweep",
+          "label": "Debris sweep",
+          "layer": "prose",
+          "checks": [
+            {
+              "name": "comment budget",
+              "run": "factory check comments --max 32 lib checker.js web/app web/next.config.ts"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "runtime",
+      "label": "Runtime check",
+      "layer": "verification",
+      "checks": [
+        {
+          "name": "verify journey (api, web, cli)",
+          "run": ".claude/skills/verify-uk-sender-check/scripts/journey.sh all",
+          "features": [
+            "check-prospects",
+            "access-code",
+            "prospect-limits",
+            "cli-checker"
+          ]
+        }
+      ]
+    }
+  ],
+  "hook": {
+    "block": true,
+    "maxRetries": 3
+  },
+  "features": ".claude/skills/verify-uk-sender-check/features"
+}

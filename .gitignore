@@ -5,3 +5,5 @@ results.csv
 .next/
 *.tsbuildinfo
 web/AGENTS.md
+.factory/
+.claude/settings.local.json
